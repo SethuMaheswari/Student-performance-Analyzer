@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UI Prototype — Student Performance Analyzer & Study Planner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #fdf4ff;
+      --card: rgba(255, 255, 255, 0.92);
+      --border: #e9d5ff;
+      --foreground: #1e1b4b;
+      --muted-foreground: #6b5b95;
+      --primary: #6366f1;
+      --primary-foreground: #ffffff;
+      --success: #0d9488;
+      --warning: #d97706;
+      --error: #e11d48;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #fdf4ff 0%, #eff6ff 50%, #f0fdfa 100%);
+      background-attachment: fixed;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 space-y-5">
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-[var(--border)]">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-bold text-lg shrink-0">
+          SP
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-bold tracking-tight">Student Performance Analyzer</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full border border-[var(--border)] text-[var(--muted-foreground)]">UI Prototype</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">Compare latest vs. previous marks, diagnose weak subjects &amp; auto-plan study hours</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="btn-open-modal" type="button" class="px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold hover:opacity-90 cursor-pointer">
+          + Enter New Marks
+        </button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap border-b border-[var(--border)] pb-2" aria-label="Prototype views">
+      <button data-tab="overview" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">
+        1. Comparison &amp; Trends
+      </button>
+      <button data-tab="guidance" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:bg-[var(--card)] cursor-pointer">
+        2. Low-Score Guidance
+      </button>
+      <button data-tab="planner" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:bg-[var(--card)] cursor-pointer">
+        3. Smart Study Planner
+      </button>
+    </nav>
+
+    <!-- KPI Strip (Always Visible) -->
+    <section id="kpi-strip" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></section>
+
+    <!-- TAB 1: Overview & Comparison -->
+    <section id="view-overview" class="space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-bold">Previous vs. Latest Subject Marks</h2>
+              <p id="cmp-sub" class="text-xs text-[var(--muted-foreground)]"></p>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--muted-foreground)] opacity-40"></span>Previous</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--error)]"></span>Low</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--warning)]"></span>Watch</span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[var(--success)]"></span>On Track</span>
+            </div>
+          </div>
+          <div id="cmp-chart" class="w-full overflow-x-auto"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-bold">Overall Exam Trend</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Average score progression</p>
+          </div>
+          <div id="trend-chart" class="w-full overflow-x-auto"></div>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-bold">Subject Comparison Breakdown</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Ordered by urgency so low-scoring subjects appear first</p>
+        </div>
+        <div id="cmp-table" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Low-Score Guidance -->
+    <section id="view-guidance" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold">Diagnostic Guidance for Low &amp; Declining Subjects</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Actionable recovery steps tailored to score gaps and drops from the previous exam</p>
+        </div>
+      </div>
+      <div id="guidance-cards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- TAB 3: Smart Study Planner -->
+    <section id="view-planner" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-sm font-bold">Priority-Weighted Weekly Study Planner</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">Automatically gives more hours and frequency to low-scoring subjects</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-4 text-xs">
+            <label class="flex items-center gap-2">
+              <span class="text-[var(--muted-foreground)] font-medium">Target %</span>
+              <input id="sl-target" type="range" min="55" max="95" value="75" class="accent-[var(--primary)]" />
+              <span id="lbl-target" class="font-mono font-semibold w-9">75%</span>
+            </label>
+            <label class="flex items-center gap-2">
+              <span class="text-[var(--muted-foreground)] font-medium">Daily Hours</span>
+              <input id="sl-hours" type="range" min="1" max="7" step="0.5" value="3" class="accent-[var(--primary)]" />
+              <span id="lbl-hours" class="font-mono font-semibold w-9">3h</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="alloc-bars" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5"></div>
+
+        <div class="flex items-center gap-3">
+          <span id="plan-progress-text" class="text-xs font-medium text-[var(--muted-foreground)] whitespace-nowrap"></span>
+          <div class="flex-1 h-2 rounded-full border border-[var(--border)] overflow-hidden">
+            <div id="plan-progress-bar" class="h-full bg-[var(--primary)] transition-all duration-200" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="week-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Add Exam Modal -->
+  <div id="modal-backdrop" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-lg w-full p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold">Enter New Exam Marks</h2>
+        <button id="btn-close-modal" type="button" class="text-lg leading-none text-[var(--muted-foreground)] cursor-pointer">&times;</button>
+      </div>
+      <form id="modal-form" class="space-y-3">
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-xs space-y-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Exam Name</span>
+            <input id="inp-name" type="text" value="Final Term" required class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" />
+          </label>
+          <label class="block text-xs space-y-1">
+            <span class="text-[var(--muted-foreground)] font-medium">Date</span>
+            <input id="inp-date" type="date" value="2026-12-10" required class="w-full px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] text-xs" />
+          </label>
+        </div>
+        <div id="modal-rows" class="space-y-2 max-h-60 overflow-y-auto"></div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button id="btn-cancel-modal" type="button" class="px-3 py-1.5 rounded-lg border border-[var(--border)] text-xs font-medium cursor-pointer">Cancel</button>
+          <button type="submit" class="px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">Save &amp; Re-Analyze</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const exams = [
+      {
+        name: 'Unit Test 1',
+        date: '2026-09-12',
+        scores: [
+          { subject: 'Mathematics', marks: 66, max: 100 },
+          { subject: 'Physics', marks: 71, max: 100 },
+          { subject: 'Chemistry', marks: 58, max: 100 },
+          { subject: 'Comp. Science', marks: 82, max: 100 },
+          { subject: 'English', marks: 80, max: 100 },
+        ]
+      },
+      {
+        name: 'Midterm',
+        date: '2026-10-22',
+        scores: [
+          { subject: 'Mathematics', marks: 54, max: 100 },
+          { subject: 'Physics', marks: 64, max: 100 },
+          { subject: 'Chemistry', marks: 62, max: 100 },
+          { subject: 'Comp. Science', marks: 86, max: 100 },
+          { subject: 'English', marks: 83, max: 100 },
+        ]
+      },
+      {
+        name: 'Pre-Final',
+        date: '2026-12-02',
+        scores: [
+          { subject: 'Mathematics', marks: 48, max: 100 },
+          { subject: 'Physics', marks: 57, max: 100 },
+          { subject: 'Chemistry', marks: 69, max: 100 },
+          { subject: 'Comp. Science', marks: 91, max: 100 },
+          { subject: 'English', marks: 85, max: 100 },
+        ]
+      }
+    ];
+
+    let targetPct = 75;
+    let dailyHours = 3;
+    const completed = {};
+
+    function analyze() {
+      const latest = exams[exams.length - 1];
+      const prev = exams.length >= 2 ? exams[exams.length - 2] : null;
+      const prevMap = new Map((prev ? prev.scores : []).map(s => [s.subject, Math.round((s.marks / s.max) * 1000) / 10]));
+
+      const subjects = latest.scores.map(s => {
+        const pct = Math.round((s.marks / s.max) * 1000) / 10;
+        const pPct = prevMap.has(s.subject) ? prevMap.get(s.subject) : null;
+        const delta = pPct !== null ? Math.round((pct - pPct) * 10) / 10 : null;
+        let priority = 'low';
+        if (pct < 60 || (pct < targetPct && delta !== null && delta <= -5)) priority = 'high';
+        else if (pct < targetPct || (delta !== null && delta <= -5)) priority = 'medium';
+        return { subject: s.subject, marks: s.marks, max: s.max, pct, prevPct: pPct, delta, priority };
+      });
+
+      const order = { high: 0, medium: 1, low: 2 };
+      subjects.sort((a, b) => order[a.priority] - order[b.priority] || a.pct - b.pct);
+
+      const examAvgs = exams.map(ex => ({
+        name: ex.name,
+        avg: Math.round((ex.scores.reduce((sum, s) => sum + (s.marks / s.max) * 100, 0) / ex.scores.length) * 10) / 10
+      }));
+
+      return { latest, prev, subjects, examAvgs };
+    }
+
+    function buildPlan(subjects) {
+      const totalWeekly = dailyHours * 7;
+      const weights = subjects.map(s => {
+        let w = Math.max(4, targetPct - s.pct + 12);
+        if (s.pct < 50) w *= 1.45;
+        else if (s.pct < 60) w *= 1.25;
+        if (s.delta !== null && s.delta < 0) w += Math.min(20, Math.abs(s.delta) * 1.4);
+        return { ...s, w };
+      });
+      const sumW = weights.reduce((a, b) => a + b.w, 0);
+      const allocs = weights.map(item => ({
+        ...item,
+        share: Math.round((item.w / sumW) * 100),
+        hours: Math.max(0.5, Math.round(((item.w / sumW) * totalWeekly) * 2) / 2)
+      }));
+
+      const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      const buckets = days.map(d => ({ day: d, items: [], hours: 0 }));
+      const activities = {
+        high: ['Concept Rebuild & Notes', 'Guided Practice Set', 'Weak-Topic Timed Drill', 'Error Log Review'],
+        medium: ['Targeted Topic Drill', 'Mixed Timed Quiz'],
+        low: ['Light Spaced Review', 'Challenge Problems']
+      };
+
+      const pool = [];
+      allocs.forEach(a => {
+        let rem = a.hours;
+        let i = 0;
+        while (rem > 0) {
+          const chunk = a.priority === 'high' ? Math.min(1.5, rem) : Math.min(1.0, rem);
+          pool.push({
+            subject: a.subject,
+            priority: a.priority,
+            hours: chunk,
+            activity: activities[a.priority][i % activities[a.priority].length]
+          });
+          rem = Math.round((rem - chunk) * 10) / 10;
+          i++;
+        }
+      });
+
+      let cursor = 0;
+      pool.forEach(sess => {
+        let best = cursor;
+        let minLoad = Infinity;
+        for (let off = 0; off < 7; off++) {
+          const idx = (cursor + off) % 7;
+          const dup = buckets[idx].items.some(x => x.subject === sess.subject) ? 1.2 : 0;
+          if (buckets[idx].hours + dup < minLoad) {
+            minLoad = buckets[idx].hours + dup;
+            best = idx;
+          }
+        }
+        buckets[best].items.push({ ...sess, id: `${buckets[best].day}-${buckets[best].items.length}-${sess.subject}` });
+        buckets[best].hours += sess.hours;
+        cursor = (best + 1) % 7;
+      });
+
+      return { allocs, buckets, totalWeekly };
+    }
+
+    function renderAll() {
+      const { latest, prev, subjects, examAvgs } = analyze();
+      const latestAvg = examAvgs[examAvgs.length - 1].avg;
+      const prevAvg = examAvgs.length >= 2 ? examAvgs[examAvgs.length - 2].avg : null;
+      const avgDelta = prevAvg !== null ? Math.round((latestAvg - prevAvg) * 10) / 10 : null;
+      const lowCount = subjects.filter(s => s.priority !== 'low').length;
+      const topWeak = subjects[0];
+      const plan = buildPlan(subjects);
+
+      document.getElementById('kpi-strip').innerHTML = `
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Latest Overall</div>
+          <div class="text-2xl font-bold mt-1 flex items-baseline gap-2">
+            ${latestAvg}%
+            <span class="text-xs font-semibold ${avgDelta >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">
+              ${avgDelta !== null ? (avgDelta >= 0 ? '+' : '') + avgDelta + '%' : ''}
+            </span>
+          </div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${latest.name}${prev ? ' vs ' + prev.name : ''}</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Top Priority Subject</div>
+          <div class="text-xl font-bold mt-1 truncate">${topWeak.subject}</div>
+          <div class="text-xs text-[var(--error)] font-medium mt-0.5">${topWeak.pct}% (${topWeak.delta !== null ? (topWeak.delta >= 0 ? '+' : '') + topWeak.delta + '%' : 'New'})</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Below ${targetPct}% Target</div>
+          <div class="text-2xl font-bold mt-1">${lowCount} <span class="text-xs font-normal text-[var(--muted-foreground)]">/ ${subjects.length} subjects</span></div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Receiving boosted hours</div>
+        </div>
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5">
+          <div class="text-xs text-[var(--muted-foreground)] font-medium">Weekly Study Plan</div>
+          <div class="text-2xl font-bold mt-1">${plan.totalWeekly}h</div>
+          <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${dailyHours}h / day · 7 days</div>
+        </div>
+      `;
+
+      document.getElementById('cmp-sub').textContent = prev ? `${prev.name} vs. ${latest.name}` : latest.name;
+
+      const w = 560, h = 230, pad = { t: 20, r: 16, b: 40, l: 38 };
+      const pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
+      const yFn = p => pad.t + ph - (p / 100) * ph;
+      const gw = pw / subjects.length, bw = Math.min(22, gw * 0.28);
+      const grid = [0, 25, 50, 75, 100].map(t => `
+        <line x1="${pad.l}" y1="${yFn(t)}" x2="${w - pad.r}" y2="${yFn(t)}" stroke="var(--border)" stroke-dasharray="3,3" />
+        <text x="${pad.l - 6}" y="${yFn(t) + 4}" text-anchor="end" font-size="12" fill="var(--muted-foreground)">${t}%</text>
+      `).join('');
+      const bars = subjects.map((s, i) => {
+        const cx = pad.l + i * gw + gw / 2;
+        const col = s.priority === 'high' ? 'var(--error)' : s.priority === 'medium' ? 'var(--warning)' : 'var(--success)';
+        const ly = yFn(s.pct), lh = Math.max(2, pad.t + ph - ly);
+        const pBar = s.prevPct !== null ? `<rect x="${cx - bw - 2}" y="${yFn(s.prevPct)}" width="${bw}" height="${Math.max(2, pad.t + ph - yFn(s.prevPct))}" rx="3" fill="var(--muted-foreground)" opacity="0.35" />` : '';
+        return `
+          ${pBar}
+          <rect x="${s.prevPct !== null ? cx + 2 : cx - bw / 2}" y="${ly}" width="${bw}" height="${lh}" rx="3" fill="${col}" />
+          <text x="${cx}" y="${h - 12}" text-anchor="middle" font-size="12" fill="var(--foreground)">${s.subject}</text>
+        `;
+      }).join('');
+      document.getElementById('cmp-chart').innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-auto">
+          ${grid}
+          <line x1="${pad.l}" y1="${yFn(targetPct)}" x2="${w - pad.r}" y2="${yFn(targetPct)}" stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="5,4" />
+          ${bars}
+        </svg>
+      `;
+
+      const tw = 340, th = 230, tpad = { t: 20, r: 22, b: 40, l: 38 };
+      const tpw = tw - tpad.l - tpad.r, tph = th - tpad.t - tpad.b;
+      const ty = p => tpad.t + tph - (p / 100) * tph;
+      const tx = i => examAvgs.length === 1 ? tpad.l + tpw / 2 : tpad.l + (i / (examAvgs.length - 1)) * tpw;
+      const pts = examAvgs.map((e, i) => ({ x: tx(i), y: ty(e.avg), ...e }));
+      const poly = pts.map(p => `${p.x},${p.y}`).join(' ');
+      document.getElementById('trend-chart').innerHTML = `
+        <svg viewBox="0 0 ${tw} ${th}" class="w-full h-auto">
+          ${[0, 50, 100].map(t => `<line x1="${tpad.l}" y1="${ty(t)}" x2="${tw - tpad.r}" y2="${ty(t)}" stroke="var(--border)" stroke-dasharray="3,3" />`).join('')}
+          ${pts.length > 1 ? `<polyline fill="none" stroke="var(--primary)" stroke-width="2.5" points="${poly}" />` : ''}
+          ${pts.map(p => `
+            <circle cx="${p.x}" cy="${p.y}" r="4.5" fill="var(--primary)" />
+            <text x="${p.x}" y="${p.y - 9}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--foreground)">${p.avg}%</text>
+            <text x="${p.x}" y="${th - 12}" text-anchor="middle" font-size="12" fill="var(--muted-foreground)">${p.name}</text>
+          `).join('')}
+        </svg>
+      `;
+
+      document.getElementById('cmp-table').innerHTML = `
+        <table class="w-full text-xs text-left border-collapse rounded-lg overflow-hidden border border-[#f0c3a3]" style="background:#fff3e6;">
+          <thead>
+            <tr class="border-b border-[#f0c3a3]" style="background:#f5cbb0;color:#3b2314;">
+              <th class="py-2.5 px-3 font-bold uppercase tracking-wider">Subject</th>
+              <th class="py-2.5 px-3 font-bold uppercase tracking-wider">Previous</th>
+              <th class="py-2.5 px-3 font-bold uppercase tracking-wider">Latest</th>
+              <th class="py-2.5 px-3 font-bold uppercase tracking-wider">Change</th>
+              <th class="py-2.5 px-3 font-bold uppercase tracking-wider">Priority</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${subjects.map((s, idx) => {
+              const badgeCls = s.priority === 'high' ? 'text-[var(--error)]' : s.priority === 'medium' ? 'text-[var(--warning)]' : 'text-[var(--success)]';
+              const badgeTxt = s.priority === 'high' ? 'High Priority' : s.priority === 'medium' ? 'Needs Focus' : 'On Track';
+              const rowBg = idx % 2 === 0 ? '#fff5eb' : '#ffe9d6';
+              return `
+                <tr class="border-b border-[#f0c3a3] last:border-b-0" style="background:${rowBg};">
+                  <td class="py-2.5 px-3 font-semibold" style="color:#3b2314;">${s.subject}</td>
+                  <td class="py-2.5 px-3" style="color:#6b442a;">${s.prevPct !== null ? s.prevPct + '%' : '—'}</td>
+                  <td class="py-2.5 px-3 font-bold" style="color:#3b2314;">${s.pct}%</td>
+                  <td class="py-2.5 px-3 font-semibold ${s.delta >= 0 ? 'text-[var(--success)]' : 'text-[var(--error)]'}">${s.delta !== null ? (s.delta >= 0 ? '+' : '') + s.delta + '%' : 'New'}</td>
+                  <td class="py-2.5 px-3 font-semibold ${badgeCls}">${badgeTxt}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      `;
+
+      const weakList = subjects.filter(s => s.priority !== 'low');
+      document.getElementById('guidance-cards').innerHTML = (weakList.length ? weakList : subjects.slice(0, 2)).map(s => {
+        const borderCol = s.priority === 'high' ? 'border-l-[var(--error)]' : 'border-l-[var(--warning)]';
+        const tips = s.pct < 55
+          ? ['Rebuild core formulas & definitions before attempting full mock papers.', 'Work through 5 solved examples per chapter, then do 10 untimed problems.', 'Maintain an error log for every lost mark.']
+          : ['Audit your last paper to separate concept gaps from time-pressure errors.', 'Focus 70% of study time on active problem drills.', 'Take one 25-minute timed mini-quiz every 2 days.'];
+        return `
+          <div class="bg-[var(--card)] border border-[var(--border)] border-l-4 ${borderCol} rounded-xl p-4 space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-bold">${s.subject} · ${s.pct}%</h3>
+              <span class="text-xs font-semibold ${s.priority === 'high' ? 'text-[var(--error)]' : 'text-[var(--warning)]'}">${s.delta !== null && s.delta <= -5 ? 'Urgent Drop (' + s.delta + '%)' : 'Below Target'}</span>
+            </div>
+            <p class="text-xs text-[var(--muted-foreground)]">Gap of ${Math.max(0, Math.round(targetPct - s.pct))}% to your ${targetPct}% target. Prioritized in your weekly schedule.</p>
+            <ul class="list-disc pl-4 space-y-1 text-xs">
+              ${tips.map(t => `<li>${t}</li>`).join('')}
+            </ul>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('alloc-bars').innerHTML = plan.allocs.map(a => {
+        const barCol = a.priority === 'high' ? 'bg-[var(--error)]' : a.priority === 'medium' ? 'bg-[var(--warning)]' : 'bg-[var(--success)]';
+        return `
+          <div class="p-2.5 rounded-lg border border-[var(--border)] space-y-1.5">
+            <div class="flex justify-between text-xs font-semibold">
+              <span class="truncate">${a.subject}</span>
+              <span>${a.hours}h (${a.share}%)</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-[var(--background)] overflow-hidden">
+              <div class="h-full ${barCol}" style="width:${Math.min(100, a.share * 1.5)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const dayQuotes = {
+        Mon: 'Start strong — small steps today build big results.',
+        Tue: 'Consistency beats intensity; focus on one topic at a time.',
+        Wed: 'Mistakes are proof that you are learning and growing.',
+        Thu: 'Every weak subject turns strong with deliberate practice.',
+        Fri: 'Push through today; your future self will thank you.',
+        Sat: 'Review, refine, and turn effort into exam confidence.',
+        Sun: 'Reflect, recharge, and prepare for a sharper week ahead.'
+      };
+
+      let totalSess = 0, doneSess = 0;
+      document.getElementById('week-grid').innerHTML = plan.buckets.map(b => `
+        <div class="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)] space-y-2">
+          <div class="flex justify-between items-center text-xs font-bold border-b border-[var(--border)] pb-1">
+            <span>${b.day}</span>
+            <span class="text-[var(--muted-foreground)] font-normal">${Math.round(b.hours * 10) / 10}h</span>
+          </div>
+          <div class="text-xs italic text-[var(--muted-foreground)] bg-[var(--card)] border-l-2 border-[var(--primary)] px-2 py-1 rounded">
+            “${dayQuotes[b.day] || 'Keep going — progress happens daily.'}”
+          </div>
+          ${b.items.map(it => {
+            totalSess++;
+            const isDone = !!completed[it.id];
+            if (isDone) doneSess++;
+            const borderCol = it.priority === 'high' ? 'border-l-[var(--error)]' : it.priority === 'medium' ? 'border-l-[var(--warning)]' : 'border-l-[var(--success)]';
+            return `
+              <button data-sess="${it.id}" type="button" class="w-full text-left p-2 rounded-md bg-[var(--card)] border border-[var(--border)] border-l-4 ${borderCol} text-xs space-y-0.5 cursor-pointer ${isDone ? 'opacity-50 line-through' : ''}">
+                <div class="flex justify-between font-semibold">
+                  <span class="truncate">${it.subject}</span>
+                  <span>${it.hours}h</span>
+                </div>
+                <div class="text-[var(--muted-foreground)]">${it.activity}</div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `).join('');
+
+      const pctDone = totalSess ? Math.round((doneSess / totalSess) * 100) : 0;
+      document.getElementById('plan-progress-text').textContent = `${doneSess} / ${totalSess} sessions completed (${pctDone}%)`;
+      document.getElementById('plan-progress-bar').style.width = `${pctDone}%`;
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--muted-foreground)] hover:bg-[var(--card)] cursor-pointer';
+        });
+        btn.className = 'tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer';
+        ['overview', 'guidance', 'planner'].forEach(v => {
+          document.getElementById('view-' + v).classList.toggle('hidden', v !== btn.dataset.tab);
+        });
+      });
+    });
+
+    document.getElementById('sl-target').addEventListener('input', e => {
+      targetPct = Number(e.target.value);
+      document.getElementById('lbl-target').textContent = targetPct + '%';
+      renderAll();
+    });
+    document.getElementById('sl-hours').addEventListener('input', e => {
+      dailyHours = Number(e.target.value);
+      document.getElementById('lbl-hours').textContent = dailyHours + 'h';
+      renderAll();
+    });
+
+    document.getElementById('week-grid').addEventListener('click', e => {
+      const btn = e.target.closest('[data-sess]');
+      if (!btn) return;
+      completed[btn.dataset.sess] = !completed[btn.dataset.sess];
+      renderAll();
+    });
+
+    const modal = document.getElementById('modal-backdrop');
+    document.getElementById('btn-open-modal').addEventListener('click', () => {
+      const latest = exams[exams.length - 1];
+      document.getElementById('modal-rows').innerHTML = latest.scores.map(s => `
+        <div class="grid grid-cols-3 gap-2 items-center text-xs">
+          <input type="text" class="m-subj px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="${s.subject}" required />
+          <input type="number" class="m-marks px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" placeholder="Marks" min="0" max="100" value="${Math.min(100, s.marks + 6)}" required />
+          <input type="number" class="m-max px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)]" value="${s.max}" min="1" required />
+        </div>
+      `).join('');
+      modal.classList.remove('hidden');
+    });
+    const closeModal = () => modal.classList.add('hidden');
+    document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+    document.getElementById('btn-cancel-modal').addEventListener('click', closeModal);
+    document.getElementById('modal-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const rows = [...document.querySelectorAll('#modal-rows > div')];
+      const scores = rows.map(r => ({
+        subject: r.querySelector('.m-subj').value.trim(),
+        marks: Number(r.querySelector('.m-marks').value),
+        max: Number(r.querySelector('.m-max').value)
+      }));
+      exams.push({
+        name: document.getElementById('inp-name').value.trim() || 'New Exam',
+        date: document.getElementById('inp-date').value,
+        scores
+      });
+      closeModal();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
